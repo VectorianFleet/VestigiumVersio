@@ -1,0 +1,16 @@
+build/
+*.o
+*.d
+*.dep
+*.elf
+*.bin
+*.hex
+*.map
+*.lst
+ir_list.stamp
+ir_list.stamp.new
+__pycache__/
+build_log/
+backup/
+# Not shared: check the licence of the WAV files first
+IRs/
