@@ -79,23 +79,8 @@ class Renderer
         if((float)len_ < srcLen - 1.0f)
             fade_ = p.shape == Shape::Gated ? 480.0f : fminf(0.125f * (float)len_, 12000.0f);
 
-        // Equal energy for every setting
-        const float *e   = bank_->Energy(*ir_);
-        float        sum = 0.0f;
-        for(int i = 0; i < (int)ir_->energyCount; i++)
-        {
-            float n = ((float)i + 0.5f) * (float)Bank::kEnergyBlock / p.ratio;
-            if(ir_->length < (uint32_t)Bank::kEnergyBlock)
-                n = 0.25f * (float)len_;
-            if(n >= (float)len_)
-                break;
-            if(p.shape == Shape::Reverse)
-                n = (float)(len_ - 1) - n;
-            const float g = Envelope(n);
-            sum += e[i] * g * g;
-        }
-        sum /= p.ratio;
-        gain_ = sum > 1e-6f ? 1.0f / sqrtf(sum) : 1000.0f;
+        const float sum = ShapedEnergy(); // equal energy for every setting
+        gain_           = sum > 1e-6f ? 1.0f / sqrtf(sum) : 1000.0f;
 
         level_ = part_ = 0;
         stage_ = CLAIM;
@@ -203,7 +188,51 @@ class Renderer
         STORE
     };
     static constexpr int kChunk = 256;
+    static constexpr int kFine  = 32; // energy resolution in the head
     static constexpr int kEnv   = 64; // envelope is linear between these points
+
+    // Energy of the source under the envelope, before gain_. The envelope can fall
+    // a lot within one block of the bank's table, and short IRs have nearly all
+    // their energy there, so the 16-bit head is measured in small steps instead.
+    float ShapedEnergy()
+    {
+        const int len = (int)ir_->length, head = (int)ir_->head;
+        float     sum = 0.0f;
+        for(int at = 0; at < head; at += kFine)
+        {
+            const float n = ((float)at + 0.5f * (float)kFine) / p_.ratio;
+            if(n >= (float)len_)
+                break;
+            const int cnt = head - at < kFine ? head - at : kFine;
+            float     e   = 0.0f;
+            for(int ch = 0; ch < (int)ir_->channels; ch++)
+            {
+                bank_->Decode(*ir_, ch, at, cnt, srcL_);
+                for(int i = 0; i < cnt; i++)
+                    e += srcL_[i] * srcL_[i];
+            }
+            sum += e / (float)ir_->channels * PowerAt(n);
+        }
+        if(head < len) // the head is a whole number of table blocks then
+        {
+            const float *e = bank_->Energy(*ir_);
+            for(int i = head / Bank::kEnergyBlock; i < (int)ir_->energyCount; i++)
+            {
+                const float n = ((float)i + 0.5f) * (float)Bank::kEnergyBlock / p_.ratio;
+                if(n >= (float)len_)
+                    break;
+                sum += e[i] * PowerAt(n);
+            }
+        }
+        return sum / p_.ratio;
+    }
+
+    // Envelope squared, n output samples after the source began
+    float PowerAt(float n) const
+    {
+        const float g = Envelope(p_.shape == Shape::Reverse ? (float)(len_ - 1) - n : n);
+        return g * g;
+    }
 
     void Publish(Level &lv)
     {

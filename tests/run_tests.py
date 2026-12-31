@@ -104,6 +104,18 @@ def t_shapes():
     return ok, "\n      ".join(res)
 
 
+def t_loudness(i, path):
+    """Every setting has the same energy, for short IRs too."""
+    worst = (0.0, {})
+    for kw in ({}, dict(decay=0.08), dict(decay=0.2), dict(decay=0.5), dict(decay=1.6),
+               dict(ratio=2.0), dict(ratio=0.5), dict(shape=1, length=0.08),
+               dict(shape=2, length=0.15), dict(bloom=0.1)):
+        h, _ = run(impulse(6.2), i, **kw)
+        db = 10 * np.log10(np.sum(h ** 2) / 2 + 1e-30)
+        worst = max(worst, (db, kw), key=lambda w: abs(w[0]))
+    return abs(worst[0]) < 2.5, f"{path.stem:24s} worst {worst[0]:+5.1f} dB {worst[1]}"
+
+
 def t_morph():
     """Changing the IR under a steady tone must not click."""
     t = np.arange(8 * SR) / SR
@@ -123,6 +135,7 @@ def main():
     jobs += [("conv", t_convolves, a) for a in [
         (0, {}), (11, {}), (13, {}), (20, dict(ratio=0.71)), (25, dict(ratio=1.37, decay=0.3)),
         (14, dict(shape=2, length=2.0)), (4, dict(shape=1, length=0.5)), (8, dict(bloom=0.8))]]
+    jobs += [("loud", t_loudness, (i, f)) for i, f in enumerate(fs)]
     jobs += [("shape", t_shapes, ()), ("morph", t_morph, ())]
     bad = 0
     with cf.ThreadPoolExecutor(max(1, (os.cpu_count() or 4) // 2)) as ex:

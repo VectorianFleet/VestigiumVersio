@@ -104,9 +104,13 @@ static void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer
         const float l = in[0][i], r = in[1][i];
         pIn       = fmaxf(pIn, fmaxf(fabsf(l), fabsf(r)));
         preBuf[w] = {l, r};
-        pre += 0.0004f * (preTarget - pre);
-        if(fabsf(preTarget - pre) < 0.01f)
-            pre = preTarget; // whole samples when settled: no interpolation loss
+        // Settles on whole samples: no interpolation loss. Without the minimum step,
+        // rounding stops the glide up to 2.4 samples short of a long delay.
+        const float dist = preTarget - pre;
+        if(fabsf(dist) <= 0.002f)
+            pre = preTarget;
+        else
+            pre += copysignf(fmaxf(0.0004f * fabsf(dist), 0.002f), dist);
         const int    d = (int)pre;
         const float  f = pre - (float)d;
         const vv::Cx a = preBuf[(w - (uint32_t)d) & (kPreSize - 1)];
