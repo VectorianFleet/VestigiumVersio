@@ -46,6 +46,39 @@ To hear a space by itself, turn Blend up and send a trigger to **Gate**.
 - **Loudness** is evened out between IRs and settings. The output is limited softly near full level.
 - **At power-on** the module starts in the fourth category (Halls). The category isn't saved. Knobs and switches apply as they stand.
 
+## Signal path
+
+The names in italics are the controls on the panel.
+
+```mermaid
+flowchart LR
+    INL([IN L]) -- dry --> ML((+))
+    INL --> PDL[PRE-DELAY<br/><i>Speed</i>] --> XL
+    INR(["IN R<br/>(copies IN L if unpatched)"]) --> PDR[PRE-DELAY<br/><i>Speed</i>] --> XR
+    INR -- dry --> MR((+))
+    BANK[("STEREO IRs<br/><i>FSU: category<br/>Index: IR</i>")] --> SHAPE["RESHAPE IR<br/><i>Upper switch: shape<br/>Regen: decay / length<br/>Size: stretch<br/>Dense: fade-in</i>"]
+    GATE([GATE]) -- click --> CONV
+
+    subgraph CONV[CONVOLVER]
+        XL(("×"))
+        XR(("×"))
+    end
+    SHAPE -- IR --> CONV
+
+    XL --> TL[FILTER<br/><i>Tone</i>] --> W[WIDTH<br/><i>Lower switch</i>]
+    XR --> TR[FILTER<br/><i>Tone</i>] --> W
+    W -- wet --> ML -- "<i>Blend</i>" --> LL[SOFT LIMIT] --> OUTL([OUT L])
+    W -- wet --> MR -- "<i>Blend</i>" --> LR[SOFT LIMIT] --> OUTR([OUT R])
+
+    classDef box fill:#fff,stroke:#1e1e1e,stroke-width:2px,color:#1e1e1e
+    classDef jack fill:#1e1e1e,stroke:#888,color:#fff
+    classDef ir fill:#ffb437,stroke:#ffb437,color:#1e1e1e
+    class PDL,PDR,XL,XR,TL,TR,W,ML,MR,LL,LR box
+    class INL,INR,GATE,OUTL,OUTR jack
+    class BANK,SHAPE ir
+    style CONV fill:#ffd89b,stroke:#ffd89b,color:#1e1e1e
+```
+
 ## Which IR is playing?
 
 The **colour** shows the category and the **position** shows the IR. LED 1 normally stays lit in the category colour. When you change IR or category, one LED lights in that colour for about a second: its position from the left is the IR's number. To see it again, turn Index to another IR and back.
