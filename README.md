@@ -24,7 +24,7 @@ To hear a space by itself, turn Blend up and send a trigger to **Gate**.
 | **Tone**: filter on the reverb | Low-pass, down to 200 Hz | Flat | High-pass, up to 3 kHz |
 | **Index**: IR within the category | First IR | | Last IR |
 | **Regen**: decay | Much shorter | As recorded | Up to 1.6 times slower |
-| **Size**: size of the space | Half | As recorded | Double |
+| **Size**: size of the space | Half | As recorded | Double, 6 s at most |
 | **Dense**: bloom, a slow fade-in of the reverb | Off | 0.4 s | 1.5 s |
 | **Upper switch**: shape | Natural | Gated | Reverse |
 | **Lower switch**: reverb width | Mono | Natural | Wide |
@@ -39,8 +39,9 @@ To hear a space by itself, turn Blend up and send a trigger to **Gate**.
 
 - **Shapes.** *Natural* plays the IR normally. *Gated* holds the reverb up, then cuts it off. *Reverse* plays the IR backwards, so the reverb swells up to a sudden stop.
 - **Regen when gated or reversed** sets the length instead: 80 ms–1 s gated, 150 ms–3 s reversed. It can't be longer than the IR itself.
-- **Regen to the right** makes the tail fade more slowly, but can't extend it past the end of the stored IR. Size to the right does make it longer, up to the 6 s limit.
+- **Regen to the right** makes the tail fade more slowly, but can't extend it past the end of the stored IR. Size to the right does make it longer, up to 6 s.
 - **Size** also shifts the tone, as with a tape at another speed: smaller is brighter, larger is darker.
+- **The 6 s limit:** no reverb can be longer than 6 s. Only IRs of up to 3 s can reach double length. Longer ones are still stretched, but fade out at 6 s. An IR that is already 6 s long, like Ambient hall, gets slower and darker but not longer.
 - **Speed** bends the pitch of the reverb while you turn it, like tape.
 - **Changes to the IR** (Index, Regen, Size, Dense, upper switch, category) are worked out in the background and crossfaded. They start at the front of the reverb and move back through the tail, so a long tail takes a moment to follow.
 - **Loudness** is evened out between IRs and settings. The output is limited softly near full level.
